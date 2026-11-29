@@ -123,9 +123,10 @@ class AgentSpec:
 
 AGENT_SPECS: dict[str, AgentSpec] = {
     "data": AgentSpec(
+        # Only the tariffs open for connection: an archived one is in kb.
         description=(
-            "this subscriber's profile, current tariff and charges, "
-            "and every available tariff with its price and contents; for a "
+            "this subscriber's profile, current tariff and charges, and the "
+            "tariffs open for connection with their price and contents; for a "
             "support operator, another subscriber's overview by id"
         ),
         prompt=DATA_PROMPT,
@@ -139,8 +140,9 @@ AGENT_SPECS: dict[str, AgentSpec] = {
     ),
     "kb": AgentSpec(
         description=(
-            "general rules from the knowledge base: how and when charges "
-            "happen, roaming, services, how changing a tariff works"
+            "the knowledge base: articles on every tariff, archived ones "
+            "included; how and when charges happen, roaming, services, how "
+            "changing a tariff works"
         ),
         prompt=KB_PROMPT,
         tools=(ToolName.SEARCH_KB,),

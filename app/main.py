@@ -91,7 +91,9 @@ async def drive_turn(
             frames=extract_stack_frames(error),
         )
     finally:
-        await queue.put({"type": "done"})
+        # The turn's id in the journals, for a support request or `make trace`.
+        # It is random and opens nothing by itself.
+        await queue.put({"type": "done", "trace_id": session.trace_id})
 
 
 async def stream_turn(session: Session, message: str) -> AsyncGenerator[str]:

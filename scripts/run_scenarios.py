@@ -9,6 +9,10 @@
 после хода. Перед каждым сценарием моки сбрасываются.
 """
 
+# POST-QA: replace this runner with scripts/scenario_report.py alone: it runs
+# the scenarios, checks them and writes the report; the console keeps a short
+# summary.
+
 from __future__ import annotations
 
 import asyncio
@@ -21,9 +25,12 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 
 from core import config
+from scripts import scenario_report
 
 DIALOGS = ROOT / "data" / "dialogs"
 RESULTS: list[tuple[str, bool, str]] = []
+# Every turn of every scenario run, for the failed turns and the report.
+RECORDS: list[scenario_report.ScenarioRecord] = []
 
 
 def client() -> httpx2.AsyncClient:
@@ -57,7 +64,9 @@ async def chat_turn(
                     import json
 
                     events.append(json.loads(line[6:]))
-    return [event for event in events if event.get("type") != "done"]
+    # The done event stays: it carries the turn's trace id. The checks
+    # read other events only.
+    return events
 
 
 def _get_text(events: list[dict]) -> str:
@@ -143,19 +152,29 @@ async def run_scenario(http: httpx2.AsyncClient, path: Path) -> None:
         f"{config.BACKEND_URL}/api/session", json={"user": scenario["user"]}
     )
     session_id = response.json()["session_id"]
+    record = scenario_report.ScenarioRecord.from_scenario(name, scenario)
+    RECORDS.append(record)
+    sub = config.USERS[scenario["user"]].sub
 
     all_events: list[dict] = []
     for turn in scenario["turns"]:
+        before = await scenario_report.take_snapshot(http, sub)
         events = await chat_turn(http, session_id, turn["say"])
         all_events.extend(events)
+        changes = scenario_report.list_changes(
+            before, await scenario_report.take_snapshot(http, sub)
+        )
         ok, why = await check_expectations(http, turn, events)
+        if ok:
+            ok, why = scenario_report.check_unchanged(turn, changes)
+        record.add_turn(turn["say"], events, changes, why)
         if not ok:
             RESULTS.append(
                 (name, False, f"реплика «{turn['say'][:40]}»: {why}")
             )
             return
 
-    RESULTS.append((name, True, ""))
+    RESULTS.append((name, True, record.join_trace_ids()))
 
 
 async def main() -> int:
@@ -180,6 +199,11 @@ async def main() -> int:
         print(f"[{'ok ' if ok else 'FAIL'}] {name} {why}")
     failed = [result for result in RESULTS if not result[1]]
     print(f"\nитого: {len(RESULTS) - len(failed)}/{len(RESULTS)} зелёные")
+    scenario_report.print_failures(RECORDS)
+    # A partial run would report fewer scenarios than there are.
+    if not wanted:
+        async with client() as http:
+            await scenario_report.write_report(http, RESULTS, RECORDS)
     return 1 if failed else 0
 
 

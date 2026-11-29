@@ -5,7 +5,7 @@
  *   {type:"card", pending_id, card}        — карточка действия, ждём подтверждение
  *   {type:"reply", text, sources?}         — финальный ответ
  *   {type:"error", detail}                 — сбой хода
- *   {type:"done"}                          — ход завершён
+ *   {type:"done", trace_id}                — ход завершён, id хода в журналах
  *
  * Подтверждение: POST /api/cards/{pending_id}/decision {"answer":"yes"|"no"}.
  */

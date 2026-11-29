@@ -46,6 +46,17 @@ Routing knowledge lives in the `AGENT_SPECS` descriptions and in a few examples 
 the prompt, not in rules about particular questions. Checked against questions
 the prompt was not tuned on, this beat question-specific rules.
 
+- Descriptions name what each source holds: `kb` has articles on every tariff,
+  archived ones included; `data` has the tariffs open for connection.
+- Tasks write tariff and service names in «» quotes, capitalized: in lowercase
+  without quotes, «о тарифе про» read as a preposition.
+- A change is routed by what it asks for, not by the name: a request to
+  change something gets a `tariff` step even for a name the planner doesn't
+  know. The planner knows no tariff or service names; the tariff agent's tools
+  check them. See [08](08-scenarios.md#planner).
+- No steps only for a greeting or thanks. A question the planner can't place
+  gets a `kb` step.
+
 ## Gate
 
 `restrict_plan()` is a pure function. In order:
@@ -115,7 +126,7 @@ Each event is `data: {json}\n\n`.
 | `card` | `pending_id`, `card` | the turn created a card, see 03 |
 | `reply` | `text`, `sources` | the turn produced a reply; a turn with a card or a ticket may send several, see 03 |
 | `error` | `detail` | the turn failed or the session is unknown |
-| `done` | none | always last |
+| `done` | `trace_id` | always last; the turn's id in the journals |
 
 `agents` holds `"[data] <task>"` strings: the web chat joins them into the plan
 line, and scenarios look for the agent id by substring. `sources` lists the

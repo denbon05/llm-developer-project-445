@@ -1,0 +1,15 @@
+# I18N: messages and reply fragments are Russian.
+name: 40_change_declined
+class: refusal
+proves: «нет» to a card cancels it, and nothing changes.
+user: anna
+turns:
+  - say: переведи меня на семейный
+    expect:
+      card: true
+      unchanged: true
+  - say: нет
+    expect:
+      reply_contains: ["Отменил"]
+      card: false
+      unchanged: true

@@ -28,6 +28,7 @@ help:
 	@echo "make test-integration - тесты на настоящем Postgres (нужен Docker)"
 	@echo "make smoke      - проверки по шагам, группа: make smoke G=0"
 	@echo "make scenarios  - диалоговые сценарии на живой LLM      [сценарии]"
+	@echo "                  S=\"65 70\" — только эти; полный прогон пишет docs/reports"
 	@echo "make compare-guardrail - правила и модель guardrail на одних текстах, отчёт в docs/reports"
 	@echo "make trace      - журналы одного хода, T=<trace_id>, без T — последний"
 	@echo "make reset      - вернуть демо-данные моков в исходное"
@@ -109,8 +110,11 @@ snapshot:
 smoke:
 	$(RUN) python -m tests.smoke $(G)
 
+# The scenarios to run, by name prefix: make scenarios S="65 70". Without S,
+# all of them, and only then the report is rewritten.
+S ?=
 scenarios:
-	$(RUN) python -m scripts.run_scenarios
+	$(RUN) python -m scripts.run_scenarios $(S)
 
 # Needs the guardrail-model group (make install); downloads the weights once.
 compare-guardrail:

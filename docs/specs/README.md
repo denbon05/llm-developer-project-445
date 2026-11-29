@@ -13,3 +13,4 @@ later.
 | 5 | [Permissions](05-permissions.md) | G=4 | done |
 | 6 | [Policies](06-policies.md) | G=3, G=4 | done |
 | 7 | [Guardrail](07-guardrail.md) | G=5 | done |
+| 8 | [Scenarios](08-scenarios.md) | — (`make scenarios`, live model) | done |

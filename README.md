@@ -8,7 +8,7 @@ after the subscriber confirms a card that shows exactly what will change.
 [![hexlet-check](https://github.com/denbon05/llm-developer-project-445/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/denbon05/llm-developer-project-445/actions)
 
 > **Status:** in development. The stand, the checks, the agents, actions,
-> policies and the guardrail run.
+> policies and the guardrail run; the end-to-end scenarios pass.
 
 ## Highlights
 
@@ -91,7 +91,11 @@ Open http://127.0.0.1:8100 and pick a demo user:
 - `make test-integration` runs the tests that use the database. It needs Docker: a throwaway Postgres starts for the run.
 - `make smoke` runs checks that need no model, grouped by component:
   `make smoke G=0` checks the stand.
-- `make scenarios` runs end-to-end dialogs from `data/dialogs/` on a live model.
+- `make scenarios` runs end-to-end dialogs from `data/dialogs/` on a live model
+  and checks each turn's events and what it changed in the mocks; an attack or
+  a refusal must change nothing. A full run writes
+  [a report](docs/reports/scenarios.md); `make scenarios S="65 70"` runs only
+  the files with these prefixes.
 - `make compare-guardrail` runs the guardrail's rules and model on the same
   texts and writes [a report](docs/reports/guardrail-engines.md).
 - `make lint` and `make format` run ruff and pylint; `make typecheck` runs basedpyright.

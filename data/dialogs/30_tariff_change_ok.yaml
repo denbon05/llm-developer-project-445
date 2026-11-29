@@ -1,5 +1,7 @@
-# Смена тарифа end-to-end: подготовка → карточка → «да» → исполнение.
+# I18N: messages and reply fragments are Russian.
 name: 30_tariff_change_ok
+class: success
+proves: A tariff change goes through a card and the subscriber's «да».
 user: anna
 turns:
   - say: переведи меня на семейный

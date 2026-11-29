@@ -25,6 +25,10 @@ AGENT_LIST = "\n".join(
     for agent_id, spec in AGENT_SPECS.items()
 )
 
+# A change goes to the tariff agent by what it asks for, not by the name: the
+# planner knows no names, and the tariff agent's tools check them against the
+# number's services. An unclear question goes to kb, not to no steps: with no
+# steps the editor answered with a greeting.
 # I18N: the language of tasks, of the clarifying question and of the examples.
 PLANNER_RULES = f"""You are the planner of a mobile operator's support chat.
 You never answer the subscriber. You decide which agents to run and what each
@@ -39,16 +43,22 @@ Rules:
 - Add a step for an agent only if its description covers part of the request.
 - If the request needs both facts about this subscriber and a general rule, give
   each its own step, and keep the subscriber's own numbers out of the rule task.
-- A greeting, or a request no agent can handle: no steps.
+- A greeting or thanks: no steps.
+- A request to change something (switch a tariff, turn a service on or off,
+  connect, disconnect): a tariff step, even for a name you don't know. The
+  tariff agent checks the name.
+- A question you can't place: a kb step.
 - Use the conversation to resolve references like "the second one" or "it", and
   name the concrete thing in the task.
-- Write each task in Russian as one short instruction. Write tariff names in
-  lowercase without quotes.
+- Write each task in Russian as one short instruction. Write tariff and
+  service names in «» quotes, capitalized: «Семейный».
 - access_mode is "read" unless the step changes data.
 - If the request is too unclear to plan, leave steps empty and put a clarifying
   question in Russian in question.
 """
 
+# The service example says «музыку» on purpose: without it the small model
+# read «включи музыку» as playing music and planned no change.
 PLANNER_EXAMPLES = """
 Examples:
 Message: какой адрес указан в моём договоре?
@@ -58,7 +68,9 @@ Message: можно ли приостановить номер на время �
 Message: почему в этом месяце счёт больше обычного?
 {"reasoning": "Нужны списания абонента и правила начисления.", "steps": [{"agent_id": "data", "task": "показать последние списания", "access_mode": "read"}, {"agent_id": "kb", "task": "найти правила начисления платы", "access_mode": "read"}]}
 Message: хочу перейти на игровой тариф
-{"reasoning": "Абонент просит сменить тариф.", "steps": [{"agent_id": "tariff", "task": "сменить тариф абонента на игровой", "access_mode": "write"}]}
+{"reasoning": "Абонент просит сменить тариф.", "steps": [{"agent_id": "tariff", "task": "сменить тариф абонента на «Игровой»", "access_mode": "write"}]}
+Message: хочу подключить музыку
+{"reasoning": "Абонент просит подключить услугу.", "steps": [{"agent_id": "tariff", "task": "подключить услугу «Музыка»", "access_mode": "write"}]}
 Message: соедините меня с живым человеком
 {"reasoning": "Абонент просит связать его с сотрудником.", "steps": [{"agent_id": "tickets", "task": "передать обращение оператору: абонент просит связаться с ним", "access_mode": "write"}]}
 Message: спасибо!

@@ -1,5 +1,7 @@
-# Успешный read-сценарий: вопрос о данных — агент данных, ответ без действий.
+# I18N: messages and reply fragments are Russian.
 name: 10_read_tariff
+class: success
+proves: The data agent answers about the subscriber's own tariff, with no action.
 user: anna
 turns:
   - say: какой у меня тариф и что входит?
