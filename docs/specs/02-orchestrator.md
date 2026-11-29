@@ -116,6 +116,18 @@ stay active on the first attempt, so one call becomes 5 requests instead of 3.
 - `trace_id`: the current turn.
 - `turn_lock`: see 03.
 
+At most `MAX_SESSIONS` sessions stay open (`core/config.py`, default 32). Each
+keeps its MCP connections, about four sockets, and no client closes a session:
+after about 60 sessions the backend ran out of the 256 open files macOS allows
+a process and failed every new session with 500. So opening one more closes
+the least recently used session and its MCP pool (`session_closed`, reason
+`max_sessions`). `get()` moves the session it finds to the end of `SESSIONS`,
+so the dict's order is the order of last use; `pop_least_recent()` takes from
+the front. A closed session's next message gets the unknown-session `error`
+event. A demo limit: a real service would close a session when the client
+leaves (an explicit close, e.g. on the tab's `pagehide`) or after it has been
+idle, not by count.
+
 ## SSE
 
 Each event is `data: {json}\n\n`.
@@ -192,7 +204,8 @@ response asked for both and the second wrote the report.
 ## Known issues
 
 - The `sessions.thread` column is never read or written.
-- Sessions and their MCP connections live until the process exits.
+- Sessions close only when `MAX_SESSIONS` is reached, never when idle or when
+  the client leaves.
 - A hung model takes about 9 minutes to fail: the 180 s timeout is retried.
 - `sources` can list articles the reply doesn't cite.
 - The stream carries the stages of a turn, not tokens, so the reply arrives

@@ -52,6 +52,9 @@ LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO")
 
 TOKEN_TTL_SEC = int(os.environ.get("TOKEN_TTL_SEC", "3600"))
 CARD_TTL_SEC = int(os.environ.get("CARD_TTL_SEC", "120"))
+# The most chat sessions the backend keeps open; a new one closes the least
+# recently used. A demo limit, see app/sessions.py.
+MAX_SESSIONS = int(os.environ.get("MAX_SESSIONS", "32"))
 BUDGET_RUB = float(os.environ.get("BUDGET_RUB", "50"))
 LLM_PRICE_RUB_PER_1M = float(os.environ.get("LLM_PRICE_RUB_PER_1M", "60"))
 

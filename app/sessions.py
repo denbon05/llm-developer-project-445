@@ -75,13 +75,40 @@ class Session:
         del self.planner_messages[:-PLANNER_HISTORY_LIMIT]
 
 
+# Open sessions by id, the least recently used first: get() moves a session
+# it finds to the end.
 SESSIONS: dict[str, Session] = {}
+
+
+def pop_least_recent[T](items: dict[str, T], *, max_remaining: int) -> list[T]:
+    """Remove the oldest items until at most max_remaining are left; return them."""
+    removed_items = []
+    while len(items) > max_remaining:
+        # A dict keeps insertion order, so its first key is the oldest.
+        removed_items.append(items.pop(next(iter(items))))
+    return removed_items
 
 
 async def open_session(login: str) -> Session:
     user = config.USERS.get(login)
     if user is None:
         raise KeyError(f"неизвестный пользователь: {login}")
+
+    # A session keeps its MCP connections open, about four sockets, and no
+    # client closes it. After about 60 sessions the backend ran out of the 256
+    # open files macOS allows a process and failed every new one. A demo
+    # limit is enough here; a real service would close a session when its
+    # client leaves or after it has been idle.
+    # Minus one: a place for the session being opened.
+    for closed_session in pop_least_recent(
+        SESSIONS, max_remaining=config.MAX_SESSIONS - 1
+    ):
+        await closed_session.mcp.close()
+        logger.info(
+            "session_closed",
+            session_id=closed_session.session_id,
+            reason="max_sessions",
+        )
 
     tokens = Tokens(login)
     pool = McpPool(tokens, resource_keys=("crm", "billing", "kb", "actions"))
@@ -110,7 +137,11 @@ async def open_session(login: str) -> Session:
 
 
 def get(session_id: str) -> Session | None:
-    return SESSIONS.get(session_id)
+    """Return the open session; a found one becomes the most recently used."""
+    session = SESSIONS.pop(session_id, None)
+    if session is not None:
+        SESSIONS[session_id] = session
+    return session
 
 
 def pep_of(session: Session) -> Pep:
