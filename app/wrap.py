@@ -138,14 +138,14 @@ async def call_mcp_tool(
     except (TypeError, ValueError):
         args = None
     # Anything but a JSON object, an array included, goes back to the model as
-    # an error, so it can repeat the call. Barrier 2 reads the object's keys.
+    # an error, so it can repeat the call. The call check reads the object's keys.
     if not isinstance(args, dict):
         # Nothing was sent: telemetry keeps the text the model wrote.
         return {"raw": input_json}, {
             "error": "bad_arguments",
             "detail": "аргументы — не JSON-объект; повтори вызов по схеме",
         }
-    # Barrier 2: the call must be one the session may make, and must not name
+    # The call check: the call must be one the session may make, and must not name
     # a subscriber. A denied call never reaches the server.
     decision = permissions.admit(session.allowlist, tool_name, args)
     if not decision.allowed:
@@ -243,7 +243,7 @@ def build_agent_tools(
 ) -> list[FunctionTool]:
     """Return agent tools for the named tools the session has and may call."""
     # The names come from an agent's spec. A tool this session's MCP servers
-    # don't offer is skipped, and so is one its allowlist hides (barrier 1):
+    # don't offer is skipped, and so is one its allowlist hides (the tool filter):
     # the model sees only the tools it may really call.
     offered_tool_names = set(session.mcp.tool_names())
     return [

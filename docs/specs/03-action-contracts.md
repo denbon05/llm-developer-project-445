@@ -6,7 +6,7 @@ execute it once. Terms: [glossary](../glossary.md). The read-only turn is in
 
 ## Processes
 
-`make actions` serves `actions.server:app` on :8220, MCP at `/actions/mcp`.
+`make actions` serves `actions.server:build_app` (uvicorn `--factory`) on :8220, MCP at `/actions/mcp`.
 Sessions connect to it like to the read servers, so a session opens only while
 it runs. Every request needs a token issued for it, and the tools take the
 subscriber from that token: see [05](05-permissions.md).

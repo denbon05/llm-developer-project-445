@@ -137,7 +137,7 @@ async def open_session(request: SessionRequest) -> JSONResponse:
             "session_id": session.session_id,
             "name": session.user.name,
             "role": session.user.role,
-            # Barrier 1: only the tools the session's agents may get.
+            # The tool filter: only the tools the session's agents may get.
             "visible_tools": session.list_visible_tools(),
         }
     )

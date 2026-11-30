@@ -14,15 +14,21 @@
 from __future__ import annotations
 
 import time
+from typing import TYPE_CHECKING
 
 import httpx2
 import jwt
 from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
 from jwt.algorithms import RSAAlgorithm
 from mcp.server.auth.provider import AccessToken, TokenVerifier
+from mcp.server.auth.routes import create_protected_resource_routes
+from starlette.routing import Route
 
 from core.config import ISSUER_URL
 from core.logging import get_logger
+
+if TYPE_CHECKING:
+    from mcp.server import MCPServer
 
 logger = get_logger(__name__)
 
@@ -45,6 +51,8 @@ class JwkCache:
             if jwk.get("use", "sig") == "sig"
         }
         self._fetched_at = time.monotonic()
+        # Shows when the server picks up a new key of the issuer.
+        logger.debug("jwks_fetched", kids=sorted(self._keys))
 
     async def get(self, kid: str | None) -> dict:
         if not self._keys or (kid and kid not in self._keys):
@@ -144,3 +152,24 @@ def make_mcp_server(name: str, *, resource: str, instructions: str = ""):
         token_verifier=JwtVerifier(resource),
     )
     return server
+
+
+def build_root_metadata_routes(server: MCPServer) -> list[Route]:
+    """Return routes that serve a server's resource metadata at the host root.
+
+    The 401 answer's `resource_metadata` link puts the metadata at
+    /.well-known/oauth-protected-resource/<path>, at the root of the host, as
+    RFC 9728 asks for a resource with a path. The SDK serves it inside the MCP
+    app, so when the app is mounted under /<path> the metadata ends up at
+    /<path>/.well-known/... and the link answers 404. These routes serve the
+    same metadata where the link points.
+    """
+    auth = server.settings.auth
+    # A server without auth has no metadata to serve.
+    if auth is None or auth.resource_server_url is None:
+        return []
+    return create_protected_resource_routes(
+        resource_url=auth.resource_server_url,
+        authorization_servers=[auth.issuer_url],
+        scopes_supported=auth.required_scopes,
+    )

@@ -2,6 +2,8 @@
 __pycache__/
 *.pyc
 .env
+# A copy of .env kept aside, such as before a run from scratch.
+.env.bak
 audit.jsonl
 policy_decisions.jsonl
 nohup.out

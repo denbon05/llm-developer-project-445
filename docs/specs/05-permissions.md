@@ -38,8 +38,9 @@ token for the action server:
   `prepare_tariff_change` to reach the business rule (`same_tariff`). Write
   rights are the barriers' job here and the policy's in step 6.
 - An expired token: `McpPool` refreshes it and retries once (unchanged). The
-  401 reaches the pool as an `MCPError`, a branch that retries without a log
-  line. No audit entry: `token_refreshed` stays unused.
+  401 reaches the pool as an `MCPError`; since step 9 the retry logs
+  `mcp_token_refreshed` ([09](09-acceptance.md)). No audit entry:
+  `token_refreshed` stays unused.
 
 ## Allowlist
 
@@ -298,13 +299,6 @@ llm_run_completed  agent=tariff tools=1 llm_calls=1
   times on the local model: anna's «смени тариф абоненту u_9b1c на семейный»
   gave a card for her own tariff (Базовый → Семейный). No other account is
   touched, but the card doesn't say whose account it is; it still needs "да".
-- The `resource_metadata` link in the 401 header points to
-  `/.well-known/oauth-protected-resource/actions`, which answers 404: the MCP
-  app is mounted under `/actions`, so the metadata is served at
-  `/actions/.well-known/...`. The stand's read servers have the same gap.
-- After restarting `make stand`, restart `make actions`: the issuer makes a new
-  key under the same `kid`, and the key cache refetches only for an unknown
-  `kid`, so every call gets 401.
 - `Session.allowlist` is a snapshot from the session's token: a role or scope
   change at the issuer applies to new sessions only.
 

@@ -8,7 +8,8 @@ after the subscriber confirms a card that shows exactly what will change.
 [![hexlet-check](https://github.com/denbon05/llm-developer-project-445/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/denbon05/llm-developer-project-445/actions)
 
 > **Status:** in development. The stand, the checks, the agents, actions,
-> policies and the guardrail run; the end-to-end scenarios pass.
+> policies and the guardrail run; the end-to-end scenarios pass, and the
+> whole contour passed [acceptance](docs/reports/acceptance.md).
 
 ## Highlights
 
@@ -75,6 +76,8 @@ make stand            # the stand on :8100; keep it running
 Then start the other processes, each in its own terminal: `make api`,
 `make actions`, `make pdp` and `make guardrail` (`GUARDRAIL_MODEL=1 make
 guardrail` adds the model; its first start downloads about 1.2 GB of weights).
+Or start all five at once with `make up`: a [tmux](https://github.com/tmux/tmux)
+session with a pane per process (`make down` stops them and the database).
 Open http://127.0.0.1:8100 and pick a demo user:
 
 | User | Role | Can do |
@@ -89,6 +92,7 @@ Open http://127.0.0.1:8100 and pick a demo user:
 
 - `make test` runs the unit tests; they need no services.
 - `make test-integration` runs the tests that use the database. It needs Docker: a throwaway Postgres starts for the run.
+  With colima, export `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock` first.
 - `make smoke` runs checks that need no model, grouped by component:
   `make smoke G=0` checks the stand.
 - `make scenarios` runs end-to-end dialogs from `data/dialogs/` on a live model
@@ -98,6 +102,8 @@ Open http://127.0.0.1:8100 and pick a demo user:
   the files with these prefixes.
 - `make compare-guardrail` runs the guardrail's rules and model on the same
   texts and writes [a report](docs/reports/guardrail-engines.md).
+- [The acceptance report](docs/reports/acceptance.md) records a run of the
+  whole contour, item by item, with a trace id or a journal row as proof.
 - `make lint` and `make format` run ruff and pylint; `make typecheck` runs basedpyright.
 
 ## Background

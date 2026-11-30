@@ -1,4 +1,4 @@
-.PHONY: actions pdp guardrail
+.PHONY: actions pdp guardrail up down
 
 # Группа smoke-проверок: make smoke G=0. Без G прогоняются все группы.
 G ?=
@@ -18,6 +18,8 @@ help:
 	@echo "make infra      - postgres+pgvector (docker compose)"
 	@echo "make migrate    - применить db/*.sql"
 	@echo "make seed       - демо-данные + база знаний в Postgres"
+	@echo "make up         - всё одной командой: infra и пять сервисов в tmux (сессия telco)"
+	@echo "make down       - остановить пять сервисов и контейнеры"
 	@echo "make stand      - стенд готового: issuer + read-MCP + моки + веб-чат (:8100)"
 	@echo "make api        - backend + оркестратор (:8000)         [агенты]"
 	@echo "make actions    - action-MCP (:8220)                    [контракты]"
@@ -86,6 +88,16 @@ migrate:
 seed:
 	$(RUN) python -m core.seed
 
+# Postgres, then the five services below in one tmux session, a pane each:
+# GUARDRAIL_MODEL=1 make up passes the variable on to them.
+up: infra
+	./scripts/up.sh
+
+# Stops the five services and the containers; the data stays.
+down:
+	./scripts/down.sh
+	$(MAKE) infra-stop
+
 # Each service gets two log levels: LOG_LEVEL for our own lines (structlog,
 # core/logging.py), --log-level for uvicorn's; warning hides its line per
 # HTTP request.
@@ -96,7 +108,7 @@ api:
 	LOG_LEVEL=$(LOG_LEVEL) $(RUN) uvicorn app.main:app --host 127.0.0.1 --port 8000 --log-level warning
 
 actions:
-	LOG_LEVEL=$(LOG_LEVEL) $(RUN) uvicorn actions.server:app --host 127.0.0.1 --port 8220 --log-level warning
+	LOG_LEVEL=$(LOG_LEVEL) $(RUN) uvicorn --factory actions.server:build_app --host 127.0.0.1 --port 8220 --log-level warning
 
 pdp:
 	LOG_LEVEL=$(LOG_LEVEL) $(RUN) uvicorn --factory pdp.service:build_app --host 127.0.0.1 --port 9100 --log-level warning

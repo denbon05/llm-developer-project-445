@@ -13,6 +13,7 @@ Backend — доверенный клиент: он просит токен дл
 
 from __future__ import annotations
 
+import secrets
 import time
 
 import jwt
@@ -26,7 +27,9 @@ from starlette.routing import Route
 from core import db
 from core.config import ISSUER_URL, TOKEN_TTL_SEC
 
-KID = "issuer-key-1"
+# Every start makes a new key, so it gets a new id: a server that cached the
+# old key sees an unknown id and fetches the keys again, with no restart.
+KID = f"issuer-key-{secrets.token_hex(4)}"
 
 _private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 

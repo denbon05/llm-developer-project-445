@@ -246,14 +246,24 @@ def format_trace_item(item: dict) -> str:
     return f"{time_of_day} {item['source']:<14} " + "  ".join(fields)
 
 
-def find_card_history(idempotency_key: str, card_trace_id: str) -> list[dict]:
-    """Return the items of the turn that created the card and its entries."""
-    # The entries come from every turn that answered the card.
-    card_entries = [
-        {**entry, "source": "audit_log"}
+def find_card_history(
+    idempotency_key: str, card_trace_id: str | None
+) -> list[dict]:
+    """Return the items of the turn that created the card and of its answers."""
+    # Every turn that answered the card left an audit entry with its key.
+    answer_trace_ids = {
+        entry["trace_id"]
         for entry in find_card_entries(idempotency_key)
+        if entry["trace_id"]
+    }
+    # The card's own turn is unknown once its row is gone: `make reset`
+    # empties pending_cards but keeps the journals.
+    card_trace_ids = {card_trace_id} if card_trace_id else set()
+    return [
+        item
+        for trace_id in card_trace_ids | answer_trace_ids
+        for item in trace(trace_id)
     ]
-    return [*trace(card_trace_id), *card_entries]
 
 
 def add_card_histories(timeline: list[dict]) -> list[dict]:
@@ -264,7 +274,7 @@ def add_card_histories(timeline: list[dict]) -> list[dict]:
     card_trace_by_key = {
         item["idempotency_key"]: item["card_trace_id"]
         for item in timeline
-        if item["source"] == "audit_log" and item["card_trace_id"]
+        if item["source"] == "audit_log" and item["idempotency_key"]
     }
     # An entry of this turn about the card is in its history too: the key of
     # a row, its table and id, keeps it from appearing twice.

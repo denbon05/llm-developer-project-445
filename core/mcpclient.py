@@ -130,6 +130,12 @@ class McpPool:
         self, resource_key: str, tool_name: str, args: dict | None
     ) -> dict:
         await self.tokens.refresh(resource_key)
+        # An expired token ends up here with no other line in the log.
+        logger.info(
+            "mcp_token_refreshed",
+            resource_key=resource_key,
+            tool_name=tool_name,
+        )
         old = self._servers.pop(resource_key, None)
         if old is not None:
             try:

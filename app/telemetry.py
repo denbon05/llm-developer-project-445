@@ -42,6 +42,7 @@ def cut_long_strings(args: dict) -> dict:
 
 
 def record_llm_call(
+    *,
     trace_id: str | None,
     agent: str,
     model: str,

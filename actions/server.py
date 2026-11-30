@@ -25,7 +25,7 @@ from actions.contracts import (
     TicketResult,
 )
 from core.config import RESOURCES
-from core.server_auth import make_mcp_server
+from core.server_auth import build_root_metadata_routes, make_mcp_server
 
 # Every request needs a Bearer token issued for this server: the SDK checks
 # its signature, issuer, audience and expiry, and answers 401 otherwise. No
@@ -193,8 +193,13 @@ async def lifespan(_app: Starlette) -> AsyncGenerator[None]:
         yield
 
 
-# Served at {ACTIONS_URL}/actions/mcp, the URL the backend's pool connects to.
-app = Starlette(
-    routes=[Mount("/actions", app=actions_server.streamable_http_app())],
-    lifespan=lifespan,
-)
+def build_app() -> Starlette:
+    """Return the actions app: MCP at /actions/mcp, metadata at the root."""
+    # {ACTIONS_URL}/actions/mcp is the URL the backend's pool connects to.
+    return Starlette(
+        routes=[
+            *build_root_metadata_routes(actions_server),
+            Mount("/actions", app=actions_server.streamable_http_app()),
+        ],
+        lifespan=lifespan,
+    )

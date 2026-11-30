@@ -74,7 +74,9 @@ on a Deny.
 A card's story spans several turns. When a trace's audit entries are about a
 card, the command prints the trace together with the card's history
 (`audit.add_card_histories`): the items of the turn that created the card and
-every entry with its key, from all turns. Each item appears once, in time
+of every turn that answered it, found by the card's key in the audit. After
+`make reset` the turn that created the card is left out: the reset empties
+`pending_cards`, which links the card to that turn, and keeps the journals. Each item appears once, in time
 order, under a `turn <trace_id>` line. Sample, `make trace T=tr_c3` from the
 example above:
 
@@ -102,8 +104,9 @@ Two numbers for the whole system:
 
 `app/telemetry.py`:
 
-- `record_llm_call(trace_id, agent, model, input_tokens, output_tokens,
-  latency_ms) -> None`;
+- `record_llm_call(*, trace_id, agent, model, input_tokens, output_tokens,
+  latency_ms) -> None`, keyword arguments only: four of them are numbers or
+  names that are easy to swap;
 - `record_tool_call(trace_id, tool, args, outcome, latency_ms) -> None`;
 - a database error is caught and logged as `telemetry_write_failed`, warning
   level, with the table and the error type. The caller goes on.

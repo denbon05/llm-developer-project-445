@@ -8,8 +8,7 @@ introduces them.
 | Access mode | Whether a plan step only reads data or changes it |
 | Allowlist | The names of the tools a session may call, derived from its token's role and scope |
 | Audit entry | A row of the append-only journal: who tried to change what or asked for an operator, the outcome, the state before and after |
-| Barrier 1, visible tools | The allowlist applied when agents are built: a model never sees a tool outside it |
-| Barrier 2, admission | The allowlist applied to each model's tool call before it reaches the server; a call naming a subscriber is refused too |
+| Call check | Each tool call from a model is checked before it reaches the server: the tool must be allowed, and no argument may name a subscriber. Tested by the smoke checks `barrier2_*` |
 | Card | A confirmation card: a prepared action the subscriber must confirm before it runs |
 | Claims | The fields of a token: subject (`sub`), role, scope, audience, expiry |
 | Dropped step | A plan step the gate removed, with the reason |
@@ -25,6 +24,7 @@ introduces them.
 | Planner | The agent that writes the plan and never answers the subscriber |
 | Stand | The ready-made environment: web chat, read-only MCP servers, mocks, token issuer |
 | Telemetry | Records of the system's own work, for cost and speed: one row per agent run (`llm_calls`: tokens, latency) and per tool call a model makes (`tool_calls`: outcome, latency). Unlike the audit, a lost row is acceptable |
+| Tool filter | A model sees only the tools its role allows. Tested by the smoke checks `barrier1_*` |
 | Trace id | The id that links everything that happened in one turn |
 | Turn | One subscriber message and everything done to answer it |
 | Worker agent | A narrow LLM agent with the tools of one domain only, run by the orchestrator |

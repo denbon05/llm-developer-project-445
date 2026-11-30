@@ -29,6 +29,7 @@ from starlette.staticfiles import StaticFiles
 
 from core import config
 from core.issuer import issuer_routes
+from core.server_auth import build_root_metadata_routes
 from services import billing, crm, kb, rest
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -59,6 +60,10 @@ def build_app() -> Starlette:
         Route("/health", health, methods=["GET"]),
         *issuer_routes(),
         *rest.mock_routes(),
+        # The resource metadata where the 401 answers point: see the function.
+        *build_root_metadata_routes(crm.crm),
+        *build_root_metadata_routes(billing.billing),
+        *build_root_metadata_routes(kb.kb),
         Mount("/crm", app=crm.crm.streamable_http_app()),
         Mount("/billing", app=billing.billing.streamable_http_app()),
         Mount("/kb", app=kb.kb.streamable_http_app()),

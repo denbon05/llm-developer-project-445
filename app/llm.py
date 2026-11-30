@@ -123,12 +123,12 @@ async def run_agent(
     usage = result.context_wrapper.usage
     # The trace id comes from the log context, so callers don't pass it.
     telemetry.record_llm_call(
-        read_trace_id(),
-        agent.name,
-        str(agent.model),
-        usage.input_tokens,
-        usage.output_tokens,
-        round(elapsed_seconds * 1000),
+        trace_id=read_trace_id(),
+        agent=agent.name,
+        model=str(agent.model),
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        latency_ms=round(elapsed_seconds * 1000),
     )
     if not str(result.final_output).strip():
         # After a tool call small models sometimes end with an empty message.

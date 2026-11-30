@@ -29,7 +29,14 @@ def test_trace_lists_a_turns_records_in_time_order():
     # Six records of the turn, in this order: a model run, a tool call, the
     # PDP's decision, then three audit entries. Only the first entry is about
     # the card.
-    telemetry.record_llm_call(trace_id, "planner", "test-model", 812, 64, 1820)
+    telemetry.record_llm_call(
+        trace_id=trace_id,
+        agent="planner",
+        model="test-model",
+        input_tokens=812,
+        output_tokens=64,
+        latency_ms=1820,
+    )
     telemetry.record_tool_call(trace_id, "get_my_tariff", {}, "ok", 95)
     record_policy_decision(
         "sess_1a2b3c4d", SUBSCRIBER_ID, "Execute", "Allow", "", trace_id
@@ -77,6 +84,52 @@ def test_trace_lists_a_turns_records_in_time_order():
     assert [entry["detail"] for entry in audit.tail(who=SUBSCRIBER_ID)] == [
         None,
         "t_1675",
+    ]
+
+
+def test_card_history_holds_every_answer_turn_whole():
+    """A double «да»: the first answer's trace shows the second one's rows."""
+    card_session = make_session(StubMcpPool({}))
+    card = cards.create(
+        card_session,
+        "tariff_change",
+        {"tariff": "Семейный"},
+        {"Станет": "Семейный"},
+    )
+    key = orchestrator.build_idempotency_key(card)
+    telemetry.record_tool_call(
+        card_session.trace_id, "prepare_tariff_change", {}, "card_created", 80
+    )
+    # Each answer turn: the PDP's decision, then the audit entry.
+    first_answer, second_answer = make_trace_id(), make_trace_id()
+    for answer_trace_id, outcome in [
+        (first_answer, "executed"),
+        (second_answer, "duplicate_suppressed"),
+    ]:
+        record_policy_decision(
+            card_session.session_id,
+            SUBSCRIBER_ID,
+            "Execute",
+            "Allow",
+            "",
+            answer_trace_id,
+        )
+        audit.append(
+            SUBSCRIBER_ID,
+            "tariff_change",
+            outcome,
+            trace_id=answer_trace_id,
+            idempotency_key=key,
+        )
+
+    items = audit.add_card_histories(audit.trace(first_answer))
+
+    assert [(item["trace_id"], item["source"]) for item in items] == [
+        (card_session.trace_id, "tool_calls"),
+        (first_answer, "policy_events"),
+        (first_answer, "audit_log"),
+        (second_answer, "policy_events"),
+        (second_answer, "audit_log"),
     ]
 
 
