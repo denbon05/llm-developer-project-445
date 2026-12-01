@@ -213,8 +213,11 @@ def format_value(value: object) -> str:
 def format_trace_item(item: dict) -> str:
     """Return one line of a printed trace."""
     if item["source"] == "llm_calls":
-        fields = [
-            str(item["agent"]),
+        fields = [str(item["agent"])]
+        # Rows written before providers were recorded have none.
+        if item["provider"]:
+            fields.append(item["provider"])
+        fields += [
             f"in={item['input_tokens']} out={item['output_tokens']}",
             f"{item['latency_ms']} ms",
         ]

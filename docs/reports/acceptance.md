@@ -44,6 +44,18 @@ The run follows the checklist in [spec 09](../specs/09-acceptance.md). Each item
    - a chat opened before the restart: the tariff question answered (`tr_8b0c990245d8`); stand log `token_rejected kid=issuer-key-dd35e391 reason=unknown_kid`, api log `mcp_token_refreshed resource_key=crm`;
    - a new chat: a card (`tr_f87b9cada79a`); actions log `jwks_fetched kids=['issuer-key-db489347']`, the new key.
 
+## 6. LLM provider failover
+
+Run on 2026-12-01: primary `gemma-4-e4b-it` in LM Studio (60 ₽ per 1M tokens),
+secondary `gemini-3.5-flash-lite` on the Gemini API free tier (30 ₽), cooldown
+60 s. Spec: [10](../specs/10-llm-failover.md).
+
+1. ✅ Both up: anna «какой у меня тариф?» → «Ваш текущий тариф — Базовый, он стоит 440 руб./мес. …» (`tr_658743de31d3`). `llm_calls`: planner, data, editor, all `gemma-4-e4b-it primary`, cost 0.0550, 0.0565, 0.0214 ₽.
+2. ✅ `lms server stop`, the same question in the same chat → the same facts in 4.1 s (`tr_5033b8310002`). api log, once: `llm_provider_failed provider=primary reason=connection cooldown_sec=60.0`. `llm_calls`: planner, data, editor, all `gemini-3.5-flash-lite secondary`, cost 0.0285, 0.0311, 0.0104 ₽. `make trace` prints `secondary` after each agent.
+3. ✅ `make scenarios S="10 15"` with the primary still down: 2/2 (`tr_484a7fd592ba`, `tr_95322311106a`), every `llm_calls` row `secondary`. Knowledge base search fell back to word matching (stand log `kb_embedding_unavailable`): LM Studio serves the embedding model too.
+4. ✅ `lms server start`, then the question after the primary's cooldown → `gemma-4-e4b-it primary` again (`tr_875139f87e48`).
+5. ✅ A 400 doesn't switch: `is_worth_switching` in `app/llm_pool.py`. In `tests/unit/test_llm_pool.py` the rows 400, 401, 403 and 404 raise, and the secondary gets no request.
+
 ## Found and fixed
 
 1. Open sessions leaked (`0656033`): every session kept its MCP sockets, and after about 60 sessions the api ran out of open files and answered 500. Now at most `MAX_SESSIONS` (32) stay open. Check: 70 sessions opened in a row → 70 × 200, api log `session_closed reason=max_sessions` 45 times, 159 open files.
@@ -57,3 +69,4 @@ The run follows the checklist in [spec 09](../specs/09-acceptance.md). Each item
 1. The plan isn't stored: the planner's `llm_calls` row has its tokens, and the steps are only in the api log line `plan_ready`.
 2. With the PDP unreachable, the refusal (`pdp_unavailable`) is only in the audit as `denied`: the PDP writes policy_events rows itself.
 3. After `make reset`, `make trace` of a card's answer has no turn that created the card: the stand's seed empties `pending_cards`, the only link from the card to that turn, and keeps the journals. Found while checking the fix above on the double «да» of item 4.2.
+4. Right after LM Studio came back (item 6.4), one turn failed with the fixed refusal (`tr_6535d48890d3`): the secondary answered 429, the free tier's per-minute limit after the scenarios, and the primary was still in its cooldown. api log: `llm_provider_failed provider=secondary reason=http_429`, then `turn_failed error_type=NoProviderAvailableError`. The policy works as designed; spec 10 lists it under Known issues.

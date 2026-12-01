@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
-from app import messages, orchestrator, sessions
+from app import llm_pool, messages, orchestrator, sessions
 from app.answers import CardAnswer
 from app.cards import CardState
 from app.sessions import Session
@@ -50,6 +50,8 @@ class DecisionRequest(BaseModel):
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     config.setup_model()
+    # Built now, so a wrong secondary setup stops the start, not a turn.
+    llm_pool.load_pool()
     yield
 
 

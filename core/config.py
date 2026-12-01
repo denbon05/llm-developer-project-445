@@ -56,7 +56,32 @@ CARD_TTL_SEC = int(os.environ.get("CARD_TTL_SEC", "120"))
 # recently used. A demo limit, see app/sessions.py.
 MAX_SESSIONS = int(os.environ.get("MAX_SESSIONS", "32"))
 BUDGET_RUB = float(os.environ.get("BUDGET_RUB", "50"))
+
+# ── LLM providers ────────────────────────────────────────────────────────
+# The primary provider: the only one unless a secondary is set.
+LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "")
+LLM_MODEL = os.environ.get("LLM_MODEL", "")
+LLM_API_KEY = os.environ.get("LLM_API_KEY", "none")
+# I18N: prices in USD (LLM_PRICE_USD_PER_1M).
 LLM_PRICE_RUB_PER_1M = float(os.environ.get("LLM_PRICE_RUB_PER_1M", "60"))
+# An optional secondary provider. With its URL set, model requests go through
+# the pool in app/llm_pool.py, which turns to it when the primary fails.
+LLM_SECONDARY_BASE_URL = os.environ.get("LLM_SECONDARY_BASE_URL", "")
+LLM_SECONDARY_MODEL = os.environ.get("LLM_SECONDARY_MODEL", "")
+LLM_SECONDARY_API_KEY = os.environ.get("LLM_SECONDARY_API_KEY", "none")
+# I18N: prices in USD (LLM_SECONDARY_PRICE_USD_PER_1M).
+LLM_SECONDARY_PRICE_RUB_PER_1M = float(
+    os.environ.get("LLM_SECONDARY_PRICE_RUB_PER_1M", "60")
+)
+# How long a model request may take. Long: a local model on a long prompt can
+# need minutes, and with a secondary set, a shorter limit would switch away
+# from a primary that is slow but works. A hung provider costs this wait once,
+# then it stays out of the pool for its cooldown.
+LLM_TIMEOUT_SEC = 180
+# Seconds a provider that failed stays out of the pool.
+LLM_FAILOVER_COOLDOWN_SEC = float(
+    os.environ.get("LLM_FAILOVER_COOLDOWN_SEC", "60")
+)
 
 # ── Ресурсы MCP-серверов (RFC 8707): canonical URI адресата токена ───────
 # POST-QA: improve naming
@@ -107,9 +132,7 @@ MODEL_NAME = ""
 def setup_model() -> str:
     """Подключение LLM: подменяет клиент и модель по умолчанию для SDK."""
     global MODEL_NAME
-    base_url = os.environ.get("LLM_BASE_URL")
-    model_name = os.environ.get("LLM_MODEL")
-    if not base_url or not model_name:
+    if not LLM_BASE_URL or not LLM_MODEL:
         raise SystemExit(
             "Нет LLM_BASE_URL/LLM_MODEL: скопируйте .env.example в .env и заполните"
         )
@@ -123,14 +146,16 @@ def setup_model() -> str:
     from openai import AsyncOpenAI
 
     client = AsyncOpenAI(
-        base_url=base_url,
-        api_key=os.environ.get("LLM_API_KEY", "none"),
+        base_url=LLM_BASE_URL,
+        api_key=LLM_API_KEY,
         # Retries network errors, 408, 409, 429 and 5xx with jittered backoff.
         max_retries=2,
-        http_client=httpx2.AsyncClient(trust_env=False, timeout=180),
+        http_client=httpx2.AsyncClient(
+            trust_env=False, timeout=LLM_TIMEOUT_SEC
+        ),
     )
     set_default_openai_client(client, use_for_tracing=False)
     set_default_openai_api("chat_completions")
     set_tracing_disabled(True)
-    MODEL_NAME = model_name
-    return model_name
+    MODEL_NAME = LLM_MODEL
+    return LLM_MODEL

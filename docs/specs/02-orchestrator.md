@@ -105,6 +105,8 @@ Retries are the OpenAI client's: `max_retries=2` in `core/config.py`. They cover
 network errors and 408, 409, 429 and 5xx, with jittered backoff. An invalid plan
 is not retried. Don't add `ModelSettings(retry=...)` on top: the client's retries
 stay active on the first attempt, so one call becomes 5 requests instead of 3.
+With a secondary provider, the pool retries instead, on the other provider:
+[10](10-llm-failover.md).
 
 ## Session
 

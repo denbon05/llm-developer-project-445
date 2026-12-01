@@ -9,7 +9,8 @@ after the subscriber confirms a card that shows exactly what will change.
 
 > **Status:** in development. The stand, the checks, the agents, actions,
 > policies and the guardrail run; the end-to-end scenarios pass, and the
-> whole contour passed [acceptance](docs/reports/acceptance.md).
+> whole contour passed [acceptance](docs/reports/acceptance.md), a switch to
+> a second LLM provider included.
 
 ## Highlights
 
@@ -30,6 +31,10 @@ after the subscriber confirms a card that shows exactly what will change.
   classifier. If the guardrail is down, reading still works and actions stop.
 - **A full audit trail.** Actions, refusals, model calls and tool calls share a
   trace id, so any turn can be reconstructed.
+- **LLM provider failover.** With a second provider set, a model request the
+  first one fails with 429, 5xx, a timeout or a network error goes to the
+  second, and the failed one sits out a cooldown. Every model call records
+  which provider answered and what it cost.
 
 ## How it works
 
@@ -72,6 +77,9 @@ make infra            # PostgreSQL + pgvector in Docker
 make migrate seed     # schema and demo data
 make stand            # the stand on :8100; keep it running
 ```
+
+Optional: the `LLM_SECONDARY_*` values in `.env` add a second provider that
+takes over when the first fails. `.env.example` shows the Gemini API free tier.
 
 Then start the other processes, each in its own terminal: `make api`,
 `make actions`, `make pdp` and `make guardrail` (`GUARDRAIL_MODEL=1 make

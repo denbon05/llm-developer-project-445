@@ -104,17 +104,18 @@ Two numbers for the whole system:
 
 `app/telemetry.py`:
 
-- `record_llm_call(*, trace_id, agent, model, input_tokens, output_tokens,
-  latency_ms) -> None`, keyword arguments only: four of them are numbers or
-  names that are easy to swap;
+- `record_llm_call(*, trace_id, agent, model, provider, input_tokens,
+  output_tokens, cost_rub, latency_ms) -> None`, keyword arguments only: most
+  of them are numbers or names that are easy to swap;
 - `record_tool_call(trace_id, tool, args, outcome, latency_ms) -> None`;
 - a database error is caught and logged as `telemetry_write_failed`, warning
   level, with the table and the error type. The caller goes on.
 
 ### llm_calls
 
-`run_agent` writes one row after each run: the agent's name, its model,
-`usage.input_tokens`, `usage.output_tokens`, the run's latency in ms. The
+`run_agent` writes one row after each run: the agent's name, its model and
+provider, `usage.input_tokens`, `usage.output_tokens`, the cost in rubles, the
+run's latency in ms. Provider and cost: [10](10-llm-failover.md#accounting). The
 trace id is the one `start_trace` binds to the log context (structlog
 contextvars), read with `core.logging.read_trace_id()`. The planner, workers
 and editor don't pass it. A run that raises writes no row.

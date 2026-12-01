@@ -15,3 +15,4 @@ later.
 | 7 | [Guardrail](07-guardrail.md) | G=5 | done |
 | 8 | [Scenarios](08-scenarios.md) | — (`make scenarios`, live model) | done |
 | 9 | [Acceptance](09-acceptance.md) | all, plus `make scenarios` | done |
+| 10 | [LLM failover](10-llm-failover.md) | — (live model) | done |

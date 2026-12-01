@@ -33,8 +33,10 @@ def test_trace_lists_a_turns_records_in_time_order():
         trace_id=trace_id,
         agent="planner",
         model="test-model",
+        provider="primary",
         input_tokens=812,
         output_tokens=64,
+        cost_rub=0.0526,
         latency_ms=1820,
     )
     telemetry.record_tool_call(trace_id, "get_my_tariff", {}, "ok", 95)
