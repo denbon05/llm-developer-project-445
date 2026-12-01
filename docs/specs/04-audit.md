@@ -125,8 +125,9 @@ and editor don't pass it. A run that raises writes no row.
 The tool wrapper writes one row per model call, whatever happens. Latency is
 measured around the whole call.
 
-- `args`: the parsed arguments, as the model sent them; top-level strings cut
-  to `TOOL_ARG_MAX_CHARS` (100). Arguments that aren't a JSON object:
+- `args`: the parsed arguments, as the model sent them, without
+  `FREE_TEXT_ARGUMENTS` (`note`: the ticket keeps it); top-level strings cut to
+  `TOOL_ARG_MAX_CHARS` (100). Arguments that aren't a JSON object:
   `{"raw": <the first 100 characters>}`.
 - `outcome`: `ok`; `card_created` when a `prepare_*` call created a card;
   otherwise the `error` the model gets (`bad_arguments`, `tool_failed`, or the
@@ -211,7 +212,7 @@ Only for `toggled` and `updated`; a refusal carries neither.
 
 ## Card link
 
-`db/001_trace_ids.sql`: `alter table pending_cards add column if not exists
+`db/001_journal_columns.sql`: `alter table pending_cards add column if not exists
 trace_id text` (and the same for `policy_events`, see [06](06-policies.md)). `cards.store_card` stores `session.trace_id`, NULL when
 it's empty. `Card` doesn't change.
 

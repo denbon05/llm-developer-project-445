@@ -193,6 +193,10 @@ async def main() -> int:
 
                 traceback.print_exc()
                 RESULTS.append((path.stem, False, repr(error)[:160]))
+        # Each scenario resets the mocks before it starts, so the last one's
+        # changes would stay, and checks that expect the seeded data, such
+        # as make smoke, would fail after a run.
+        await http.post(f"{config.STAND_URL}/mock/admin/reset")
 
     print("\n──── матрица сценариев ────")
     for name, ok, why in RESULTS:

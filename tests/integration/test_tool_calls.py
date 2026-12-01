@@ -33,7 +33,7 @@ UNKNOWN_TARIFF_REFUSAL = MCPError(
     data={"error": "unknown_tariff", "retryable": True, "available": []},
 )
 # Longer than telemetry keeps of a string argument.
-LONG_NOTE = "н" * 150
+LONG_TEXT = "н" * 150
 
 
 def call_wrapped_tool(
@@ -62,13 +62,10 @@ def fetch_recorded_rows(
     [
         # A result: the arguments as the model sent them, strings cut.
         (
-            ToolName.CREATE_TICKET,
-            json.dumps({"subject": "Тариф", "note": LONG_NOTE}),
-            {"ticket_id": "t_1674"},
-            {
-                "outcome": "ok",
-                "args": {"subject": "Тариф", "note": LONG_NOTE[:100]},
-            },
+            ToolName.SEARCH_KB,
+            json.dumps({"query": LONG_TEXT}),
+            {"results": []},
+            {"outcome": "ok", "args": {"query": LONG_TEXT[:100]}},
         ),
         # A prepared action became a card.
         (
@@ -84,24 +81,21 @@ def fetch_recorded_rows(
             UNKNOWN_TARIFF_REFUSAL,
             {"outcome": "unknown_tariff", "args": {"tariff": "люкс"}},
         ),
-        # The server is down.
+        # The server is down. The note retells the subscriber: left out.
         (
             ToolName.CREATE_TICKET,
             '{"subject": "Тариф", "note": "оператор"}',
             RuntimeError("server is down"),
-            {
-                "outcome": "tool_failed",
-                "args": {"subject": "Тариф", "note": "оператор"},
-            },
+            {"outcome": "tool_failed", "args": {"subject": "Тариф"}},
         ),
         # Arguments that aren't JSON: the start of the text the model wrote.
         (
             ToolName.CREATE_TICKET,
-            "{" + LONG_NOTE,
+            "{" + LONG_TEXT,
             {},
             {
                 "outcome": "bad_arguments",
-                "args": {"raw": ("{" + LONG_NOTE)[:100]},
+                "args": {"raw": ("{" + LONG_TEXT)[:100]},
             },
         ),
         # JSON, but an array instead of an object: the same as above.

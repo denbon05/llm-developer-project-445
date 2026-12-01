@@ -77,7 +77,7 @@ each at most once, and returns `fn(provider)` of the first that answers.
 ## Accounting
 
 - `llm_calls.provider` (`primary`/`secondary`) and `llm_calls.cost_rub`
-  (`numeric(10, 4)`), added in `db/001_trace_ids.sql`. `record_llm_call` takes
+  (`numeric(10, 4)`), added in `db/001_journal_columns.sql`. `record_llm_call` takes
   `provider` and `cost_rub` as keyword arguments.
 - `model` and `provider` are those of the request that answered last; a run
   served by both providers records the secondary. `cost_rub` sums each

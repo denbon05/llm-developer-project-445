@@ -45,6 +45,9 @@ its top: after QA our module replaces it.
 - `make scenarios S="65 70"` runs the files whose names start with these
   prefixes; without `S`, all of them.
 - Only a full run (no `S`) rewrites the report.
+- After the last scenario the runner resets the mocks, as it does before each
+  one: otherwise `make smoke`, which expects the seeded data, fails right after
+  a run (`0/mock_crm`, anna's tariff).
 
 ## Report
 

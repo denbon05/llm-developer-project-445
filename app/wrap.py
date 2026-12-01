@@ -214,7 +214,8 @@ def build_agent_tool(session: Session, tool_name: str) -> FunctionTool:
         telemetry.record_tool_call(
             session.trace_id,
             tool_name,
-            model_args,
+            # The ticket's note retells the subscriber; the ticket keeps it.
+            remove_free_text_arguments(model_args),
             find_tool_outcome(tool_output),
             round((time.perf_counter() - started_at) * 1000),
         )

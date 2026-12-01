@@ -6,7 +6,7 @@ The run follows the checklist in [spec 09](../specs/09-acceptance.md). Each item
 
 ## 1. Stand and start
 
-1. ✅ All five services up, `make smoke`: 54/54, every group, five runs in a row. The first run after the start gave 53/54; its output wasn't kept, and the check didn't fail again.
+1. ✅ All five services up, `make smoke`: 54/54, every group, five runs in a row. The first run after the start gave 53/54; its output wasn't kept, and the check didn't fail again. The likely cause was found later: see Found and fixed, item 6.
 2. ✅ `make test` 187 passed, `make test-integration` 46 passed, `make lint` 10/10, `make typecheck` 0 errors.
 
 ## 2. Scenarios
@@ -63,6 +63,7 @@ secondary `gemini-3.5-flash-lite` on the Gemini API free tier (30 ₽), cooldown
 3. After a stand restart every actions call got 401 until actions restarted: the stand made a new key under the same `kid`, and actions kept the old key in its cache. Now each start gets a new `kid`, and an unknown `kid` makes the cache fetch the keys again. Check: item 5.3.
 4. `make trace` of an answer to a card showed the other answers' audit entries but not their policy_events rows: after a double «да», each «да» trace lacked the other's `ConfirmCard` and `Execute`. Now every answer turn is printed whole. Check: `tests/integration/test_audit.py` fails without the fix.
 5. Spec 09 expected the wrong log lines in items 5.1 and 5.3. Fixed in the spec, see the items above.
+6. `make smoke` right after `make scenarios` failed `0/mock_crm` (2026-12-01): the check expects anna's seeded tariff «Базовый», and the runner reset the mocks before each scenario but not after the last, so a tariff change stayed. Now the runner resets them after the run too. Check: `make scenarios S="30 70"`, then `make smoke` → 53/54 before the fix, 54/54 after.
 
 ## Known gaps
 

@@ -16,3 +16,4 @@ later.
 | 8 | [Scenarios](08-scenarios.md) | — (`make scenarios`, live model) | done |
 | 9 | [Acceptance](09-acceptance.md) | all, plus `make scenarios` | done |
 | 10 | [LLM failover](10-llm-failover.md) | — (live model) | done |
+| 11 | Review: no spec, the evidence is the [acceptance report](../reports/acceptance.md) | all | done |

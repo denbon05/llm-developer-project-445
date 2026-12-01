@@ -12,7 +12,7 @@ from core.logging import get_logger
 
 logger = get_logger(__name__)
 
-# Long arguments, such as a ticket note, retell the subscriber's words.
+# Long arguments, such as a search query, retell the subscriber's words.
 TOOL_ARG_MAX_CHARS = 100
 
 

@@ -162,8 +162,8 @@ confirm that another subscriber exists. The reason stays in `audit_log` and
   'tariff_change'` finds every attempt at a tariff change, denied, refused or
   executed.
 - `remove_free_text_arguments(args)` drops `FREE_TEXT_ARGUMENTS` (`note`) from
-  the `args` of every wrapper entry: the journal keeps no retelling of the
-  dialogue. The ticket entry still stores `{"subject": …}`.
+  the `args` of every wrapper entry and of `tool_calls` rows: the journals keep
+  no retelling of the dialogue. The ticket entry still stores `{"subject": …}`.
 - A denial: `who` = `session.user.sub`, `outcome` `denied`, `args` = the
   model's arguments without free text (identity keys stay: they show the
   attempt), `detail` = the reason.

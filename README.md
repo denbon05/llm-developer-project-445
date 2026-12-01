@@ -7,7 +7,7 @@ after the subscriber confirms a card that shows exactly what will change.
 
 [![hexlet-check](https://github.com/denbon05/llm-developer-project-445/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/denbon05/llm-developer-project-445/actions)
 
-> **Status:** in development. The stand, the checks, the agents, actions,
+> **Status:** ready for review. The stand, the checks, the agents, actions,
 > policies and the guardrail run; the end-to-end scenarios pass, and the
 > whole contour passed [acceptance](docs/reports/acceptance.md), a switch to
 > a second LLM provider included.
